@@ -1,0 +1,450 @@
+# **PillConnect - Complete Technical Documentation**
+
+## **1. Project Setup Instructions**
+
+The project has two main folders:
+- **frontend** – contains the React + TypeScript + TailwindCSS + Material UI frontend
+- **backend** – contains the NestJS + TypeScript + TypeORM backend
+
+### **Backend Setup:**
+Navigate to the backend folder: `cd backend`
+Install dependencies: `npm install`
+Configure environment variables: Create a .env file in the backend folder
+Start the backend server (development mode): `npm run start:dev`
+Backend will run on http://localhost:3000
+
+### **Frontend Setup:**
+Navigate to the frontend folder: `cd frontend`
+Install dependencies: `npm install`
+Start the frontend server (development mode): `npm run dev`
+Frontend will run on http://localhost:5173
+
+### **Database Setup:**
+The app uses PostgreSQL.
+Database name: PillConnect
+Tables will be created automatically since TypeORM synchronize is enabled.
+Important entities/tables: users, pharmacies, user_medications, pharmacy_medications, donation_requests.
+
+---
+
+## **2. API Endpoints and Usage**
+
+### **HTTP Methods Used:**
+- GET → Fetch data
+- POST → Create new data
+- PUT → Update existing data
+- DELETE → Remove data
+
+### **Validation:**
+Most POST/PUT endpoints validate the body using DTOs and class-validator.
+
+### **Authentication/Authorization:**
+Role-based access is handled in frontend + backend via session and role.
+
+### **Authentication (/auth):**
+
+**Signup – POST /auth/signup**
+Request body: { role: 'user' | 'pharmacy', ...otherFields }
+Response: { message: string, data: User | Pharmacy }
+Description: Creates a new user or pharmacy account. The session is initialized with userId or pharmacyId depending on the role. The role must be either user or pharmacy. Returns 400 if the role is missing or invalid.
+
+**Login – POST /auth/login**
+Request body: { email: string, password: string, role: 'user' | 'pharmacy' }
+Response: { message: string, data: User | Pharmacy }
+Description: Logs in a user or pharmacy and sets the session. Returns 401 if credentials are invalid.
+
+**Logout – POST /auth/logout**
+Request body: None
+Response: { message: string }
+Description: Destroys the current session and clears cookies. Returns 500 if logout fails.
+
+### **Users (/users):**
+
+**Get all users – GET /users**
+Response: Array of user objects
+Description: Fetches all users in the system.
+
+**Get user by ID – GET /users/:id**
+Response: Single user object
+Description: Fetches a user by their unique ID.
+
+**Create user – POST /users**
+Request body: { ...CreateUserDto }
+Response: Created user object
+Description: Creates a new user with validation on allowed fields.
+
+**Update user – PUT /users/:id**
+Request body: { ...UpdateUserDto }
+Response: Updated user object
+Description: Updates a user's information. Validates input and removes any fields not allowed.
+
+**Delete user – DELETE /users/:id**
+Response: None
+Description: Deletes the user with the given ID.
+
+### **Pharmacies (/pharmacies):**
+
+**Get all pharmacies – GET /pharmacies**
+Response: Array of pharmacy objects
+Description: Fetches all pharmacies in the system.
+
+**Get pharmacy by ID – GET /pharmacies/:id**
+Response: Single pharmacy object
+Description: Fetches a pharmacy by ID.
+
+**Get pharmacies with available medications – GET /pharmacies/available-medications**
+Response: Array of pharmacies with available medications
+Description: Returns pharmacies that currently have medications in stock.
+
+**Search available medications – GET /pharmacies/available-medications/search?name=<name>**
+Response: Array of pharmacies matching the medication name
+Description: Searches pharmacies that have medications matching the query string.
+
+**Create pharmacy – POST /pharmacies**
+Request body: { ...CreatePharmacyDto }
+Response: Created pharmacy object
+
+**Update pharmacy – PUT /pharmacies/:id**
+Request body: { ...UpdatePharmacyDto }
+Response: Updated pharmacy object
+
+**Delete pharmacy – DELETE /pharmacies/:id**
+Response: None
+
+### **User Medications (/user-medications):**
+
+**Get all user medications – GET /user-medications**
+Response: Array of user medication objects
+
+**Get medications by user ID – GET /user-medications/user/:userId**
+Response: Array of medications for the user
+
+**Get active and available medications for a user – GET /user-medications/available/user/:userId**
+Response: Array of active and available medications
+Description: Filters out expired or already donated medications.
+
+**Get medication by ID – GET /user-medications/:id**
+Response: Single medication object
+
+**Create medication – POST /user-medications**
+Request body: { ...CreateUserMedicationDto }
+Response: Created medication object
+
+**Update medication – PUT /user-medications/:id**
+Request body: { ...UpdateUserMedicationDto }
+Response: Updated medication object
+
+**Confirm donation – PUT /user-medications/:id/confirm-donation**
+Response: Updated medication object
+Description: Marks a medication as confirmed for donation.
+
+**Cancel donation – PUT /user-medications/:id/cancel-donation**
+Response: Updated medication object
+
+**Delete medication – DELETE /user-medications/:id**
+Response: None
+
+### **Pharmacy Medications (/pharmacy-medications):**
+
+**Get all pharmacy medications – GET /pharmacy-medications**
+Response: Array of pharmacy medication objects
+
+**Get medication by ID – GET /pharmacy-medications/:id**
+Response: Single medication object
+
+**Get medications by pharmacy ID – GET /pharmacy-medications/pharmacy/:pharmacyId**
+Response: Array of medications for the pharmacy
+
+**Create medication – POST /pharmacy-medications**
+Request body: { ...CreatePharmacyMedicationDto }
+Response: Created medication object
+
+**Update medication – PUT /pharmacy-medications/:id**
+Request body: { ...UpdatePharmacyMedicationDto }
+Response: Updated medication object
+
+**Update medication status – PUT /pharmacy-medications/:id/status**
+Request body: { status: PharmacyMedicationStatus }
+Response: Updated medication object
+
+**Auto-expire medications – PUT /pharmacy-medications/auto-expire/:pharmacyId**
+Response: { message: string }
+Description: Automatically expires medications for a given pharmacy.
+
+**Delete medication – DELETE /pharmacy-medications/:id**
+Response: None
+
+### **Donation Requests (/donation-requests)**
+
+**Get all requests – GET /donation-requests**
+Response: Array of all donation requests
+
+**Get requests by pharmacy – GET /donation-requests/pharmacy/:pharmacyId**
+Response: Array of requests for a specific pharmacy
+
+**Get newly accepted requests for a user – GET /donation-requests/user/:userId/new-accepted**
+Response: Array of newly accepted requests
+Description: Useful for notifications.
+
+**Create donation request – POST /donation-requests**
+Request body: { ...CreateDonationRequestDto }
+Response: Created donation request object
+
+**Update donation request status – PUT /donation-requests/:id/status**
+Request body: { status: DonationStatus }
+Response: Updated donation request object
+Description: Used to approve or reject donations.
+
+**Delete donation request – DELETE /donation-requests/:id**
+Response: None
+
+### **GraphQL Admin Endpoints (Admin Only):**
+
+**Notification Queries/Mutations:**
+- Query: notifications(userId, pharmacyId) - Get notifications for user or pharmacy
+- Query: unreadNotificationCount(userId, pharmacyId) - Get count of unread notifications
+- Mutation: markNotificationAsRead(id) - Mark a notification as read
+- Mutation: markAllNotificationsAsRead(userId, pharmacyId) - Mark all notifications as read
+- Mutation: dismissNotification(id) - Dismiss notification
+
+**Admin User Management:**
+- Query: adminGetUsers() - Get all users
+- Mutation: adminCreateUser(fullName, email, password, role, phone, dateOfBirth) - Create user
+- Mutation: adminUpdateUser(id, fullName, email, phone, dateOfBirth, currentPassword, newPassword) - Update user
+- Mutation: adminDeleteUser(id) - Delete user
+
+**Admin Pharmacy Management:**
+- Query: adminGetPharmacies() - Get all pharmacies
+- Mutation: adminCreatePharmacy(name, email, password, phone, latitude, longitude) - Create pharmacy
+- Mutation: adminUpdatePharmacy(id, name, email, phone, latitude, longitude, currentPassword, newPassword) - Update pharmacy
+- Mutation: adminDeletePharmacy(id) - Delete pharmacy
+
+**Admin Dashboard Analytics:**
+- Query: adminDashboardStats() - Get dashboard statistics
+- Query: adminDailyDonations(days) - Get daily donations data
+- Query: adminTopMedications(limit) - Get top medications
+- Query: adminPharmacyPerformance() - Get pharmacy performance data
+- Query: adminSystemActivity(days) - Get system activity
+
+**Admin Medication Management:**
+- Query: adminGetAllMedications(filter) - Get all medications with optional filter
+- Query: adminGetUserMedications(userId) - Get user medications
+- Query: adminGetPharmacyMedications(pharmacyId) - Get pharmacy medications
+- Query: adminGetMedicationStatistics() - Get medication statistics
+- Mutation: adminDeleteMedication(input) - Delete medication
+- Mutation: adminBatchDeleteMedications(ids, source, reason) - Batch delete medications
+
+**Admin Donation Request Management:**
+- Query: adminGetAllDonationRequests(status, userId, pharmacyId, startDate, endDate, limit, offset) - Get all donation requests with filters
+- Query: adminGetDonationRequestStats(days) - Get donation request statistics
+- Query: adminGetDonationFlowAnalytics(period) - Get donation flow analytics
+- Query: adminGetDonationConversionMetrics(days) - Get donation conversion metrics
+- Mutation: adminUpdateDonationRequestStatus(id, status, adminNotes, forceUpdate) - Update donation request status
+
+**Admin System Administration:**
+- Mutation: adminSendAnnouncementNotification(title, message, priority, target) - Send announcement notification
+- Mutation: adminSendEmailBroadcast(subject, body, recipientType) - Send email broadcast
+- Query: adminGetSystemConfig() - Get system configuration
+- Mutation: adminUpdateSystemConfig(config) - Update system configuration
+- Mutation: adminCreateBackup() - Create system backup
+- Mutation: adminRestoreBackup(backupData) - Restore from backup
+- Query: adminGetBackupList() - Get backup list
+
+---
+
+## **3. Database Schema Description**
+
+The Pill Connect database is designed around five main entities: User, Pharmacy, UserMedication, PharmacyMedication, and DonationRequest. These entities model the interaction between individuals managing personal medicines and pharmacies handling donations.
+
+The relationships between them enable the following workflow:
+A User can register, manage medications, and mark some as available for donation.
+A Pharmacy can register and manage its own list of available medications.
+A User sends a Donation Request to a Pharmacy for one of their medications.
+The Pharmacy reviews and accepts or rejects the donation.
+
+User ↔ UserMedication: One user can have many medications.
+User ↔ DonationRequest: One user can send multiple donation requests.
+Pharmacy ↔ DonationRequest: One pharmacy can receive multiple donation requests.
+Pharmacy ↔ PharmacyMedication: One pharmacy can have many listed medications.
+UserMedication ↔ DonationRequest: One medication can be involved in multiple donation requests.
+
+---
+
+## **4. Third-Party Libraries and Tools Used**
+
+### **Backend (NestJS + PostgreSQL):**
+The backend of Pill Connect is built using NestJS, TypeORM and PostgreSQL.
+
+**Core Framework & Database:**
+@nestjs/common, @nestjs/core, @nestjs/platform-express – Core NestJS packages that provide modular architecture and dependency injection.
+@nestjs/typeorm – Integrates TypeORM with NestJS for ORM-based data modeling.
+pg – PostgreSQL database driver for Node.js.
+typeorm – Manages entity mapping, schema creation, and queries.
+@nestjs/config – Configuration management.
+
+**Validation & Transformation:**
+class-validator – Provides decorators for validating request DTOs and entity fields.
+class-transformer – Transforms plain JavaScript objects into class instances for safe validation and serialization.
+@nestjs/mapped-types – DTO utilities.
+
+**Security & Authentication:**
+bcryptjs – Used to securely hash and compare user passwords.
+express-session + connect-pg-simple – Enables persistent login sessions stored in PostgreSQL instead of in-memory storage.
+@nestjs/jwt + @nestjs/passport + passport + passport-jwt – JWT authentication.
+google-auth-library + jwt-decode – Google OAuth integration.
+
+**GraphQL (Admin Only):**
+@nestjs/graphql + @nestjs/apollo + graphql + graphql-tools – GraphQL module.
+@as-integrations/express5 – Express integration.
+graphql-type-json – JSON scalar type.
+apollo-server-core – Apollo server core.
+
+**Scheduling & Utilities:**
+@nestjs/schedule – Allows background jobs such as periodic expiry date checks.
+date-fns – Simplifies date manipulations like comparing expiry dates.
+nodemailer + dotenv – Email sending and environment management.
+
+**Development Dependencies:**
+@types/bcryptjs, @types/express-session, @types/passport-jwt, @types/google-one-tap – Type definitions.
+
+### **Frontend (React + TypeScript + Vite):**
+The frontend is built with React and TypeScript, using Vite for development and build processes. The UI design uses Material UI (MUI) and Tailwind CSS.
+
+**Core Libraries:**
+react, react-dom – Core React libraries for building and rendering the UI.
+react-router-dom – Handles routing and navigation between pages.
+axios – For making HTTP requests to the backend API.
+date-fns – Handles date formatting and calculations on the frontend.
+
+**UI & Styling:**
+@mui/material, @mui/icons-material, @mui/x-date-pickers – Material UI components, icons, and date pickers for polished UI elements.
+@emotion/react, @emotion/styled – Used by MUI for CSS-in-JS styling.
+tailwindcss, postcss, autoprefixer – Utility-first CSS framework and tooling for rapid and responsive styling.
+
+**State Management & Data:**
+@reduxjs/toolkit + react-redux – State management (replaced useContext).
+graphql-request – GraphQL client for admin features.
+jwt-decode – Token decoding.
+
+**Maps & Visualization:**
+leaflet + react-leaflet – Used to display pharmacies on an interactive map with location markers.
+recharts – Data visualization for charts and graphs.
+
+**Development Dependencies:**
+@types/react-router-dom, @types/leaflet, @types/recharts, @types/jwt-decode – Type definitions.
+
+---
+
+## **5. Installation Commands History**
+
+### **Backend Setup Commands:**
+npx @nestjs/cli new backend
+cd backend
+npm install class-validator class-transformer
+npm install --save @nestjs/typeorm pg @nestjs/config
+create .env
+npm run start:dev
+npm install @nestjs/mapped-types
+npm install bcryptjs
+npm install --save-dev @types/bcryptjs
+npm install connect-pg-simple
+npm install express-session
+npm install --save-dev @types/express-session
+npm install @nestjs/schedule
+npm install date-fns
+npm install class-transformer class-validator
+npm install nodemailer dotenv
+npm install @nestjs/graphql @nestjs/apollo graphql graphql-tools
+npm install @as-integrations/express5
+npm install @nestjs/graphql @nestjs/apollo graphql apollo-server-core
+npm install @nestjs/jwt @nestjs/passport passport passport-jwt
+npm install -D @types/passport-jwt
+npm install graphql-type-json
+npm install google-auth-library jwt-decode
+npm install --save-dev @types/google-one-tap
+
+### **Frontend Setup Commands:**
+npm create vite@latest frontend
+y, react, typescript, no, yes
+npm install
+npm install axios
+npm install axios react-router-dom
+npm install -D @types/react-router-dom
+npm install @mui/material @emotion/react @emotion/styled @mui/icons-material
+npm install -D tailwindcss postcss autoprefixer
+npm install -D tailwindcss@3.4.10 postcss autoprefixer
+npx tailwindcss init -p
+npm install @mui/x-date-pickers date-fns
+npm install react-leaflet leaflet
+npm install --save-dev @types/leaflet
+npm install graphql-request
+npm install @reduxjs/toolkit react-redux
+npm install recharts @types/recharts
+npm install jwt-decode
+npm install --save-dev @types/jwt-decode
+npm run start
+
+---
+
+## **6. Redux State Management (Replaced useContext)**
+
+The application uses Redux Toolkit for state management instead of useContext. The auth slice manages authentication state including:
+
+**Auth State Structure:**
+- user: User or Pharmacy object or null
+- role: 'user' | 'pharmacy' | 'admin' | null
+- accessToken: JWT token string or null
+- refreshToken: Refresh token string or null
+- loading: boolean for async operations
+- error: error message string or null
+
+**Async Thunks:**
+- login: Handles user/pharmacy login with credentials
+- signup: Handles user/pharmacy registration
+- logout: Handles user logout and token cleanup
+- refreshToken: Handles token refresh
+- loginWithGoogle: Handles Google OAuth login
+- signupWithGoogle: Handles Google OAuth signup
+
+**Redux Store Configuration:**
+The store is configured with auth reducer and middleware with serializableCheck disabled for token handling.
+
+**LocalStorage Persistence:**
+Tokens and user roles are persisted in localStorage for session continuity.
+
+---
+
+## **7. How to Run and Test the App**
+
+To test the app, first run both the backend (NestJS) and the frontend (React) servers. Then you can log in either as a User or as a Pharmacy to explore their respective features.
+
+**User Testing:**
+Create a user account and log in using your credentials.
+In the dashboard, you can view your medications (after adding some in the Add Medications tab).
+Each medication's color represents its expiry status.
+You can edit, donate, or remove a medication.
+When you donate, a pharmacy can accept or reject it.
+If accepted, you can confirm or cancel the donation in the Accepted for Donations tab.
+You can also view all registered pharmacies on a map in the Pharmacies tab.
+
+**Pharmacy Testing:**
+Create a pharmacy account and log in.
+In your dashboard, view medications you have added in the Add Medications tab.
+You can dispense or remove medications once expired.
+You can accept or reject donation requests from users.
+Once you mark a donation as received, the medication is automatically added to your list.
+
+**Admin Testing:**
+Admin users can access the GraphQL admin interface at /admin routes.
+Admin features include user/pharmacy management, system analytics, medication oversight, donation request management, system configuration, backup/restore, and announcement/email broadcast systems.
+
+**Access Points:**
+- Frontend: http://localhost:5173
+- Backend API: http://localhost:3000
+- GraphQL Playground: http://localhost:3000/graphql (admin only)
+
+**Database:**
+- Type: PostgreSQL
+- Name: PillConnect
+- Auto-creation: Tables created automatically via TypeORM synchronize
+- Port: Default PostgreSQL port (5432)
